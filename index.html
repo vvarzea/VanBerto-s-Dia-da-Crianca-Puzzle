@@ -445,6 +445,8 @@ body{
       <button class="dbtn on" id="d1" onclick="setDiff('easy')">😊 Fácil<br><small>6 peças</small></button>
       <button class="dbtn" id="d2" onclick="setDiff('normal')">⚡ Normal<br><small>12 peças</small></button>
       <button class="dbtn" id="d3" onclick="setDiff('hard')">🔥 Difícil<br><small>20 peças</small></button>
+      <button class="dbtn" id="d4" onclick="setDiff('vhard')">💀 Muito Difícil<br><small>35 peças</small></button>
+      <button class="dbtn" id="d5" onclick="setDiff('expert')">🏆 Expert<br><small>48 peças</small></button>
     </div>
 
     <button class="bplay" onclick="startGame()">🎮 Jogar!</button>
@@ -722,6 +724,8 @@ function checkRecord(moves){
 }
 
 const VB_START   = ['Começa pelas bordas! 🧩','Observa bem o cartaz! 👀','Usa a dica se precisares! 💡','Acredita em ti! 💪','Feliz Dia das Crianças! 🎉'];
+const VB_START_HARD = ['Isto é para corajosos! 💀🧩','Concentra-te! Vais conseguir! 🔥','Peça a peça, chegas lá! 💪','Respira fundo e foca! 🎯','Desafio aceite? Vamos lá! ⚡'];
+const VB_START_EXPERT = ['Modo Expert! Apenas os melhores! 👑','48 peças... és louco! 🏆','Lenda em construção! 🌟','Máxima concentração ativada! 🎯','O desafio supremo começa! 💎'];
 const VB_CORRECT = ['Certo! Boa! ✅','Excelente! 🌟','Fixe! Continua! 😄','Isso mesmo! 👏','Boa peça! 🎉','Perfeito! 🎊'];
 const VB_PROGRESS= ['Estás a sair-te muito bem! 🌟','Já mais de metade! 🎉','Não desistas! 🔥','Muito bem! ⚡','Uau, que rápido! 😮'];
 
@@ -734,13 +738,15 @@ function vbRnd(arr){vbSay(arr[Math.floor(Math.random()*arr.length)]);}
 
 function setDiff(d){
   diff=d;
-  ['d1','d2','d3'].forEach(id=>document.getElementById(id).classList.remove('on'));
-  document.getElementById(d==='easy'?'d1':d==='normal'?'d2':'d3').classList.add('on');
+  ['d1','d2','d3','d4','d5'].forEach(id=>document.getElementById(id).classList.remove('on'));
+  document.getElementById(d==='easy'?'d1':d==='normal'?'d2':d==='hard'?'d3':d==='vhard'?'d4':'d5').classList.add('on');
 }
 
 function getDims(){
   if(diff==='easy')return{c:3,r:2};
   if(diff==='hard')return{c:5,r:4};
+  if(diff==='vhard')return{c:7,r:5};
+  if(diff==='expert')return{c:8,r:6};
   return{c:4,r:3};
 }
 
@@ -851,7 +857,8 @@ function initGame(){
     document.getElementById('timerEl').textContent=seconds<60?seconds+'s':Math.floor(seconds/60)+'m '+seconds%60+'s';
   },1000);
 
-  vbRnd(VB_START);
+  const startMsgs = diff==='expert'?VB_START_EXPERT:diff==='vhard'?VB_START_HARD:VB_START;
+  vbRnd(startMsgs);
 
   const{w,h}=getSize();
   const pw=w/cols,ph=h/rows;
@@ -890,7 +897,7 @@ function initGame(){
         makeDraggable(cv);
         arena.appendChild(cv);
         pieces.push(cv);
-        const delay = (r*cols+c)*55;
+        const delay = (r*cols+c)*(diff==='expert'?25:diff==='vhard'?35:55);
         setTimeout(()=>{ cv.style.opacity='1'; cv.style.transform=''; },delay);
       }
     }
@@ -1015,17 +1022,22 @@ function triggerWin(){
 function showEndModal(){
   const m=seconds<60?seconds+'s':Math.floor(seconds/60)+'m '+seconds%60+'s';
   const total=cols*rows;
-  const isGenius=moves<total*2;
-  const isGood=moves<total*4;
+  // Tighter thresholds for harder difficulties
+  const geniusMult = diff==='expert'?1.5:diff==='vhard'?1.8:2;
+  const goodMult   = diff==='expert'?2.5:diff==='vhard'?3:4;
+  const isGenius=moves<total*geniusMult;
+  const isGood=moves<total*goodMult;
 
   document.getElementById('endScore').textContent=moves+' movimentos';
   document.getElementById('esTime').textContent=m;
   document.getElementById('esMoves').textContent=moves;
 
-  const msg=isGenius?'Incrível, és um génio do puzzle! 🌟':isGood?'Muito bem! Conseguiste! 🎉':'Parabéns, não desististe! 💪';
-  document.getElementById('endTxt').textContent=msg;
-  document.getElementById('endVbMsg').textContent=isGenius?'Que incrível! És o melhor! 🏆':'Parabéns! Estou orgulhoso! 🎉';
-  document.getElementById('endTitle').textContent=isGenius?'Incrível!':isGood?'Muito bem!':'Parabéns!';
+  const geniusPrefix = (diff==='expert'&&isGenius)?'Lendário! Expert de verdade! 🏆':(diff==='expert'&&isGood)?'Incrível! Quase perfeito! 🔥':(diff==='vhard'&&isGenius)?'Espetacular! Nível master! 🔥':(diff==='vhard'&&isGood)?'Muito bem no nível difícil! 💪':isGenius?'Incrível, és um génio do puzzle! 🌟':isGood?'Muito bem! Conseguiste! 🎉':'Parabéns, não desististe! 💪';
+  document.getElementById('endTxt').textContent=geniusPrefix;
+  const endVbMsg = (diff==='expert'&&isGenius)?'És absolutamente incrível! 👑🏆':(diff==='expert')?'Conseguiste o modo Expert! 🔥':(diff==='vhard'&&isGenius)?'Estou sem palavras! Fantástico! 🔥':(diff==='vhard')?'Que desafio enorme! Parabéns! 💪':isGenius?'Que incrível! És o melhor! 🏆':'Parabéns! Estou orgulhoso! 🎉';
+  document.getElementById('endVbMsg').textContent=endVbMsg;
+  const endTitle = (diff==='expert'&&isGenius)?'Lendário! 👑':(diff==='expert')?'Expert! 🔥':(diff==='vhard'&&isGenius)?'Master! 🔥':(diff==='vhard')?'Muito bem! 💪':isGenius?'Incrível!':isGood?'Muito bem!':'Parabéns!';
+  document.getElementById('endTitle').textContent=endTitle;
 
   // Stars
   const stars=isGenius?'⭐⭐⭐':isGood?'⭐⭐':'⭐';
